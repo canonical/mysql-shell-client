@@ -92,6 +92,8 @@ class InstanceClient:
 
     def create_instance_user(self, user: User, password: str, roles: _Roles = None) -> None:
         """Creates an instance user with the provided attributes."""
+        auth_value = password if user.auth_plugin.endswith("password") else ""
+
         if not roles:
             granting_query = ""
         else:
@@ -103,12 +105,15 @@ class InstanceClient:
             )
 
         creation_query = (
-            "CREATE USER {username}@{hostname} IDENTIFIED BY {password} ATTRIBUTE {attrs}"
+            "CREATE USER {username}@{hostname} "
+            "IDENTIFIED WITH {auth_plugin} BY {auth_value} "
+            "ATTRIBUTE {attrs}"
         )
         creation_query = creation_query.format(
             username=self._quoter.quote_identifier(user.username),
             hostname=self._quoter.quote_identifier(user.hostname),
-            password=self._quoter.quote_value(password),
+            auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
+            auth_value=self._quoter.quote_value(auth_value),
             attrs=self._quoter.quote_value(user.serialize_attrs()),
         )
 
@@ -173,9 +178,14 @@ class InstanceClient:
         )
 
         if password:
-            query += f" IDENTIFIED BY {self._quoter.quote_value(password)}"
+            query += " IDENTIFIED WITH {auth_plugin} BY {auth_value}".format(
+                auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
+                auth_value=self._quoter.quote_value(password),
+            )
         if attrs:
-            query += f" ATTRIBUTE {self._quoter.quote_value(json.dumps(attrs))}"
+            query += " ATTRIBUTE {attrs}".format(
+                attrs=self._quoter.quote_value(json.dumps(attrs)),
+            )
 
         try:
             self._executor.execute_sql(query)
@@ -540,8 +550,9 @@ class InstanceClient:
             filters = [attr_filter.format(string=self._quoter.quote_value(s)) for s in strings]
 
         query = (
-            "SELECT user, host, attribute "
-            "FROM information_schema.user_attributes "
+            "SELECT user, host, plugin, attribute AS attribute "
+            "FROM mysql.user "
+            "JOIN information_schema.user_attributes USING (user, host) "
             "WHERE user LIKE {name_pattern} AND {attr_filters}"
         )
         query = query.format(
@@ -555,7 +566,10 @@ class InstanceClient:
             logger.error(f"Failed to search instance users with {name_pattern=}")
             raise
         else:
-            return [User.from_row(row["USER"], row["HOST"], row["ATTRIBUTE"]) for row in rows]
+            return [
+                User.from_row(row["user"], row["host"], row["plugin"], row["attribute"])
+                for row in rows
+            ]
 
     def start_instance_replication(self) -> None:
         """Starts instance group replication."""
