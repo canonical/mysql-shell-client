@@ -92,6 +92,8 @@ class InstanceClient:
 
     def create_instance_user(self, user: User, password: str, roles: _Roles = None) -> None:
         """Creates an instance user with the provided attributes."""
+        auth_value = password if user.auth_plugin.endswith("password") else ""
+
         if not roles:
             granting_query = ""
         else:
@@ -103,12 +105,15 @@ class InstanceClient:
             )
 
         creation_query = (
-            "CREATE USER {username}@{hostname} IDENTIFIED BY {password} ATTRIBUTE {attrs}"
+            "CREATE USER {username}@{hostname} "
+            "IDENTIFIED WITH {auth_plugin} BY {auth_value} "
+            "ATTRIBUTE {attrs}"
         )
         creation_query = creation_query.format(
             username=self._quoter.quote_identifier(user.username),
             hostname=self._quoter.quote_identifier(user.hostname),
-            password=self._quoter.quote_value(password),
+            auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
+            auth_value=self._quoter.quote_value(auth_value),
             attrs=self._quoter.quote_value(user.serialize_attrs()),
         )
 
