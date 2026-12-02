@@ -550,9 +550,10 @@ class InstanceClient:
             filters = [attr_filter.format(string=self._quoter.quote_value(s)) for s in strings]
 
         query = (
-            "SELECT user, host, attribute "
-            "FROM information_schema.user_attributes "
-            "WHERE user LIKE {name_pattern} AND {attr_filters}"
+            "SELECT user, host, plugin, attribute AS attribute "
+            "FROM mysql.user "
+            "JOIN information_schema.user_attributes USING (user, host) "
+            "WHERE account_locked = 'N' AND user LIKE {name_pattern} AND {attr_filters}"
         )
         query = query.format(
             name_pattern=self._quoter.quote_value(name_pattern),
@@ -565,7 +566,10 @@ class InstanceClient:
             logger.error(f"Failed to search instance users with {name_pattern=}")
             raise
         else:
-            return [User.from_row(row["USER"], row["HOST"], row["ATTRIBUTE"]) for row in rows]
+            return [
+                User.from_row(row["user"], row["host"], row["plugin"], row["attribute"])
+                for row in rows
+            ]
 
     def start_instance_replication(self) -> None:
         """Starts instance group replication."""
