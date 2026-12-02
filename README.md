@@ -82,8 +82,19 @@ export MYSQL_USERNAME="root"
 export MYSQL_PASSWORD="root_pass"
 export MYSQL_SHELL_PATH="mysqlsh"
 
-sudo --preserve-env docker compose -f compose/mysql-8.0.yaml up --wait && tox -e integration
-sudo --preserve-env docker compose -f compose/mysql-8.0.yaml down
+sudo \
+  --preserve-env=MYSQL_DATABASE \
+  --preserve-env=MYSQL_USERNAME \
+  --preserve-env=MYSQL_PASSWORD \
+  docker compose -f compose/mysql-8.0.yaml up --wait
+
+tox -e integration
+
+sudo \
+  --preserve-env=MYSQL_DATABASE \
+  --preserve-env=MYSQL_USERNAME \
+  --preserve-env=MYSQL_PASSWORD \
+  docker compose -f compose/mysql-8.0.yaml down
 ```
 
 ### Release
