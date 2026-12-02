@@ -27,10 +27,17 @@ class User:
 
     username: str
     hostname: str = "%"
+    auth_plugin: str = "caching_sha2_password"
     attributes: dict | None = None
 
     @classmethod
-    def from_row(cls, username: str, hostname: str, attributes: str | None):
+    def from_row(
+        cls,
+        username: str,
+        hostname: str,
+        auth_plugin: str,
+        attributes: str | None,
+    ):
         """Create a user account from a MySQL row."""
         if not attributes:
             attributes = "{}"
@@ -38,6 +45,7 @@ class User:
         return User(
             username=username,
             hostname=hostname,
+            auth_plugin=auth_plugin,
             attributes=json.loads(attributes),
         )
 
