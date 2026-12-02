@@ -178,9 +178,14 @@ class InstanceClient:
         )
 
         if password:
-            query += f" IDENTIFIED BY {self._quoter.quote_value(password)}"
+            query += " IDENTIFIED WITH {auth_plugin} BY {auth_value}".format(
+                auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
+                auth_value=self._quoter.quote_value(password),
+            )
         if attrs:
-            query += f" ATTRIBUTE {self._quoter.quote_value(json.dumps(attrs))}"
+            query += " ATTRIBUTE {attrs}".format(
+                attrs=self._quoter.quote_value(json.dumps(attrs)),
+            )
 
         try:
             self._executor.execute_sql(query)
