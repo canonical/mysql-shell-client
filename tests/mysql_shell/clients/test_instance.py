@@ -217,7 +217,7 @@ class TestInstanceClient:
         old_attrs = {"key": "val_1"}
         new_attrs = {"key": "val_2"}
 
-        instance_user = User("instance_user_update", "%", old_attrs)
+        instance_user = User("instance_user_update", "%", "caching_sha2_password", old_attrs)
 
         try:
             client.create_instance_user(instance_user, password="password")
@@ -352,7 +352,7 @@ class TestInstanceClient:
         components = client.search_instance_components("%")
         assert not components
 
-    def test_search_instance_roles(self, client: InstanceClient):
+    def test_search_instance_roles_without_users(self, client: InstanceClient):
         """Test the searching of instance roles given a name-pattern."""
         role = Role("instance_role_search", "%")
 
@@ -364,9 +364,26 @@ class TestInstanceClient:
         finally:
             self._delete_role(client, role)
 
+    def test_search_instance_roles_with_users(self, client: InstanceClient):
+        """Test the searching of instance roles given a name-pattern and users."""
+        role = Role("instance_role_search", "%")
+        user = User("instance_user_search", "%")
+
+        try:
+            client.create_instance_role(role)
+            client.create_instance_user(user, "")
+
+            roles = client.search_instance_roles("%")
+
+            assert Role(role.rolename, role.hostname) in roles
+            assert Role(user.username, user.hostname) not in roles
+        finally:
+            self._delete_role(client, role)
+            self._delete_user(client, user)
+
     def test_search_instance_users_without_attrs(self, client: InstanceClient):
         """Test the searching of instance users given a name-pattern."""
-        user = User("instance_user_search", "%", {})
+        user = User("instance_user_search", "%", "caching_sha2_password", {})
 
         try:
             client.create_instance_user(user, "password")
@@ -378,7 +395,7 @@ class TestInstanceClient:
 
     def test_search_instance_users_with_attrs(self, client: InstanceClient):
         """Test the searching of instance users given a name-pattern and attributes."""
-        user = User("instance_user_search", "%", {"key": "val"})
+        user = User("instance_user_search", "%", "caching_sha2_password", {"key": "val"})
 
         try:
             client.create_instance_user(user, "password")
