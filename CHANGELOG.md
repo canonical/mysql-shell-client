@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 
 
 ## Unreleased
+### Fixed
+- Update README to allow running integration tests in Ubuntu 26.04+.
+### Added
+- Auth plugin attribute considered within Instance client class.
+- Auth plugin attribute to `User` model class.
 
 ## [2.0.1][changes-2.0.1] - 2026-10-15
 ### Fixed
