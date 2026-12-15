@@ -523,7 +523,7 @@ class InstanceClient:
         query = (
             "SELECT user, host "
             "FROM mysql.user "
-            "WHERE user LIKE {name_pattern} AND authentication_string=''"
+            "WHERE account_locked = 'Y' AND user LIKE {name_pattern}"
         )
         query = query.format(
             name_pattern=self._quoter.quote_value(name_pattern),
