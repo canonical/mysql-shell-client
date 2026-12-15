@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 
 
 ## Unreleased
+
+## [2.1.0][changes-2.1.0] - 2026-12-16
 ### Fixed
 - Update README to allow running integration tests in Ubuntu 26.04+.
 ### Added
@@ -153,5 +155,6 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 [changes-1.1.1]: https://github.com/canonical/mysql-shell-client/compare/1.1.0...1.1.1
 [changes-2.0.0]: https://github.com/canonical/mysql-shell-client/compare/1.1.1...2.0.0
 [changes-2.0.1]: https://github.com/canonical/mysql-shell-client/compare/2.0.0...2.0.1
+[changes-2.1.0]: https://github.com/canonical/mysql-shell-client/compare/2.0.1...2.1.0
 [docs-changelog]: https://keepachangelog.com/en/1.0.0/
 [docs-semver]: https://semver.org/spec/v2.0.0.html
