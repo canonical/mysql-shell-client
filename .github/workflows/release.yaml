@@ -48,7 +48,7 @@ jobs:
       - name: "Checkout"
         uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          persist-credentials: true
       - name: "Download all the dists"
         uses: actions/download-artifact@v8
         with:
