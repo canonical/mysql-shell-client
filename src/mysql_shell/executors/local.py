@@ -117,9 +117,9 @@ class LocalExecutor(BaseExecutor):
             )
         except subprocess.CalledProcessError as exc:
             err = self._parse_exception(exc)
-            raise ExecutionError(err)
-        except subprocess.TimeoutExpired:
-            raise ExecutionError()
+            raise ExecutionError(err) from exc
+        except subprocess.TimeoutExpired as exc:
+            raise ExecutionError() from exc
 
     def execute_py(self, script: str, *, timeout: int | None = None) -> str:
         """Execute a Python script.
@@ -155,9 +155,9 @@ class LocalExecutor(BaseExecutor):
             )
         except subprocess.CalledProcessError as exc:
             err = self._parse_exception(exc)
-            raise ExecutionError(err)
-        except subprocess.TimeoutExpired:
-            raise ExecutionError()
+            raise ExecutionError(err) from exc
+        except subprocess.TimeoutExpired as exc:
+            raise ExecutionError() from exc
         else:
             return self._parse_output_py(process.stdout)
 
