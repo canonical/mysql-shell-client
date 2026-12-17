@@ -13,6 +13,7 @@ from helpers import (
 from mysql_shell.clients import InstanceClient
 from mysql_shell.executors import LocalExecutor
 from mysql_shell.models.account import Role, User
+from mysql_shell.models.authentication import Auth
 from mysql_shell.models.instance import InstanceRole, InstanceState
 from mysql_shell.models.statement import VariableScope
 
@@ -142,9 +143,10 @@ class TestInstanceClient:
     def test_create_instance_user_without_roles(self, client: InstanceClient):
         """Test the creation of an instance user."""
         user = User("instance_user_create", "%")
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(user, "password", [])
+            client.create_instance_user(user, auth, [])
             users = client.search_instance_users(user.username)
             assert len(users) > 0
         finally:
@@ -153,9 +155,10 @@ class TestInstanceClient:
     def test_create_instance_user_with_roles(self, client: InstanceClient):
         """Test the creation of an instance user."""
         user = User("instance_user_create", "%")
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(user, "password", ["root"])
+            client.create_instance_user(user, auth, ["root"])
 
             users = client.search_instance_users(user.username)
             assert len(users) > 0
@@ -169,9 +172,10 @@ class TestInstanceClient:
     def test_delete_instance_user(self, client: InstanceClient):
         """Test the deletion of an instance user."""
         user = User("instance_user_delete", "%")
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(user, "password")
+            client.create_instance_user(user, auth)
             client.delete_instance_user(user)
 
             users = client.search_instance_users(user.username)
@@ -184,9 +188,11 @@ class TestInstanceClient:
         user_1 = User("instance_user_delete_1", "%")
         user_2 = User("instance_user_delete_2", "%")
 
+        auth = Auth("caching_sha2_password", "password")
+
         try:
-            client.create_instance_user(user_1, "password")
-            client.create_instance_user(user_2, "password")
+            client.create_instance_user(user_1, auth)
+            client.create_instance_user(user_2, auth)
 
             users = client.search_instance_users("instance_user_delete_%")
             assert len(users) == 2
@@ -199,35 +205,39 @@ class TestInstanceClient:
             self._delete_user(client, user_1)
             self._delete_user(client, user_2)
 
-    def test_update_instance_user_password(self, client: InstanceClient):
-        """Test the updating of an instance user password."""
-        instance_user = User("instance_user_update", "%")
+    def test_update_instance_user_authentication(self, client: InstanceClient):
+        """Test the updating of an instance user authentication."""
+        user = User("instance_user_update", "%")
+
+        auth_old = Auth("caching_sha2_password", "password_old")
+        auth_new = Auth("caching_sha2_password", "password_new")
 
         try:
-            client.create_instance_user(instance_user, password="password")
-            client.update_instance_user(instance_user, password="password_new")
+            client.create_instance_user(user, auth=auth_old)
+            client.update_instance_user(user, auth=auth_new)
 
-            executor = build_local_executor(instance_user.username, "password_new")
+            executor = build_local_executor(user.username, auth_new.string)
             executor.check_connection()
         finally:
-            self._delete_user(client, instance_user)
+            self._delete_user(client, user)
 
     def test_update_instance_user_attributes(self, client: InstanceClient):
         """Test the updating of an instance user attributes."""
         old_attrs = {"key": "val_1"}
         new_attrs = {"key": "val_2"}
 
-        instance_user = User("instance_user_update", "%", "caching_sha2_password", old_attrs)
+        user = User("instance_user_update", "%", old_attrs)
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(instance_user, password="password")
-            client.update_instance_user(instance_user, password="password", attrs=new_attrs)
+            client.create_instance_user(user, auth=auth)
+            client.update_instance_user(user, auth=auth, attrs=new_attrs)
 
-            users = client.search_instance_users(instance_user.username)
+            users = client.search_instance_users(user.username)
             assert len(users) > 0
             assert users[0].attributes == new_attrs
         finally:
-            self._delete_user(client, instance_user)
+            self._delete_user(client, user)
 
     def test_get_cluster_instance_label(self, client: InstanceClient):
         """Test the fetching of the cluster instance label."""
@@ -367,11 +377,13 @@ class TestInstanceClient:
     def test_search_instance_roles_with_users(self, client: InstanceClient):
         """Test the searching of instance roles given a name-pattern and users."""
         role = Role("instance_role_search", "%")
+
         user = User("instance_user_search", "%")
+        auth = Auth("caching_sha2_password", "password")
 
         try:
             client.create_instance_role(role)
-            client.create_instance_user(user, "")
+            client.create_instance_user(user, auth)
 
             roles = client.search_instance_roles("%")
 
@@ -383,10 +395,11 @@ class TestInstanceClient:
 
     def test_search_instance_users_without_attrs(self, client: InstanceClient):
         """Test the searching of instance users given a name-pattern."""
-        user = User("instance_user_search", "%", "caching_sha2_password", {})
+        user = User("instance_user_search", "%", {})
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(user, "password")
+            client.create_instance_user(user, auth)
 
             assert user in client.search_instance_users("%")
             assert user not in client.search_instance_users("unknown")
@@ -395,10 +408,11 @@ class TestInstanceClient:
 
     def test_search_instance_users_with_attrs(self, client: InstanceClient):
         """Test the searching of instance users given a name-pattern and attributes."""
-        user = User("instance_user_search", "%", "caching_sha2_password", {"key": "val"})
+        user = User("instance_user_search", "%", {"key": "val"})
+        auth = Auth("caching_sha2_password", "password")
 
         try:
-            client.create_instance_user(user, "password")
+            client.create_instance_user(user, auth)
 
             assert user in client.search_instance_users("%", {"key": "val"})
             assert user not in client.search_instance_users("%", {"key": "val_unknown"})
