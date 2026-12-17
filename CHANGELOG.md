@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 
 
 ## Unreleased
+### Fixed
+- Password pruning in both LocalExecutor and PebbleExecutor classes.
 
 ## [2.1.0][changes-2.1.0] - 2026-12-16
 ### Fixed
