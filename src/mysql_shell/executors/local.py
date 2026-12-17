@@ -91,12 +91,12 @@ class LocalExecutor(BaseExecutor):
         if not isinstance(exc, subprocess.CalledProcessError):
             return exc
 
-        password_pattern = re.compile("(?<=IDENTIFIED BY ')[^']+(?=')")
-        password_replace = "*****"
+        auth_pattern = re.compile(r"IDENTIFIED (WITH \S+ )?BY '.*?'")
+        auth_replace = "IDENTIFIED *****"
 
         for index, value in enumerate(exc.cmd):
-            if "IDENTIFIED BY" in value:
-                exc.cmd[index] = re.sub(password_pattern, password_replace, value)
+            if "IDENTIFIED" in value:
+                exc.cmd[index] = re.sub(auth_pattern, auth_replace, value)
 
         return exc
 

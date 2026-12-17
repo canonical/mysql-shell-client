@@ -23,6 +23,10 @@ class TestLocalExecutor:
             password=os.environ["MYSQL_PASSWORD"],
         )
 
+    def _parse_exc_command(self, exc: ExecutionError) -> str:
+        """Parse the execution error command."""
+        return exc.__cause__.cmd[-1]
+
     def test_check_connection(self, executor: LocalExecutor):
         """Check the connection."""
         executor.check_connection()
@@ -93,3 +97,21 @@ class TestLocalExecutor:
             executor.execute_sql("SELECT 1")
         except ExecutionError as e:
             assert "Access denied for user" in str(e)
+
+    def test_execute_sql_error_password(self, executor: LocalExecutor):
+        """Test the execution of SQL scripts when there is an error involving passwords."""
+        source_query = "ALTER USER `user`@`%` IDENTIFIED BY 'secret'"
+        target_query = "ALTER USER `user`@`%` IDENTIFIED *****"
+
+        try:
+            executor.execute_sql(source_query)
+        except ExecutionError as e:
+            assert self._parse_exc_command(e) == target_query
+
+        source_query = "ALTER USER `user`@`%` IDENTIFIED WITH 'caching_sha2_password' BY 'secret'"
+        target_query = "ALTER USER `user`@`%` IDENTIFIED *****"
+
+        try:
+            executor.execute_sql(source_query)
+        except ExecutionError as e:
+            assert self._parse_exc_command(e) == target_query
