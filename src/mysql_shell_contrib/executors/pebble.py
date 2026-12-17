@@ -151,7 +151,7 @@ class PebbleExecutor(BaseExecutor):
         try:
             process = self._container.exec(
                 command,
-                timeout=timeout,
+                timeout=timeout or self._timeout,
                 stdin=self._conn_details.password,
             )
             stdout, _ = process.wait_output()
@@ -184,7 +184,7 @@ class PebbleExecutor(BaseExecutor):
         try:
             process = self._container.exec(
                 command,
-                timeout=timeout,
+                timeout=timeout or self._timeout,
                 stdin=self._conn_details.password,
             )
             stdout, _ = process.wait_output()
