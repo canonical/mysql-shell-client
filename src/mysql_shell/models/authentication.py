@@ -11,7 +11,6 @@ AuthPlugin = Literal[
     "authentication_ldap_sasl",
     "authentication_pam",
     "caching_sha2_password",
-    "mysql_clear_password",
     "mysql_native_password",
     "mysql_no_login",
     "sha256_password",
