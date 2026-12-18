@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 
 
 ## Unreleased
+
+## [2.1.1][changes-2.1.1] - 2026-12-18
 ### Fixed
 - Password pruning in both LocalExecutor and PebbleExecutor classes.
 
@@ -158,5 +160,6 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 [changes-2.0.0]: https://github.com/canonical/mysql-shell-client/compare/1.1.1...2.0.0
 [changes-2.0.1]: https://github.com/canonical/mysql-shell-client/compare/2.0.0...2.0.1
 [changes-2.1.0]: https://github.com/canonical/mysql-shell-client/compare/2.0.1...2.1.0
+[changes-2.1.1]: https://github.com/canonical/mysql-shell-client/compare/2.1.0...2.1.1
 [docs-changelog]: https://keepachangelog.com/en/1.0.0/
 [docs-semver]: https://semver.org/spec/v2.0.0.html
