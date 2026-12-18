@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog][docs-changelog], and the version adher
 
 
 ## Unreleased
+### Added
+- Auth dataclass model.
+- Auth argument to InstanceClient methods.
 
 ## [2.1.1][changes-2.1.1] - 2026-12-18
 ### Fixed

@@ -9,11 +9,13 @@ from ..builders import QueryQuoter
 from ..executors import BaseExecutor
 from ..executors.errors import ExecutionError
 from ..models.account import Role, User
+from ..models.authentication import Auth
 from ..models.instance import InstanceRole, InstanceState
 from ..models.statement import VariableScope
 
 logger = logging.getLogger()
 
+_Auth = Auth | None
 _Attrs = Mapping[str, str] | None
 _Roles = Sequence[str] | None
 
@@ -90,10 +92,8 @@ class InstanceClient:
             logger.error(f"Failed to create instance role {role.rolename}.{role.hostname}")
             raise
 
-    def create_instance_user(self, user: User, password: str, roles: _Roles = None) -> None:
+    def create_instance_user(self, user: User, auth: Auth, roles: _Roles = None) -> None:
         """Creates an instance user with the provided attributes."""
-        auth_value = password if user.auth_plugin.endswith("password") else ""
-
         if not roles:
             granting_query = ""
         else:
@@ -106,14 +106,14 @@ class InstanceClient:
 
         creation_query = (
             "CREATE USER {username}@{hostname} "
-            "IDENTIFIED WITH {auth_plugin} BY {auth_value} "
+            "IDENTIFIED WITH {auth_plugin} BY {auth_string} "
             "ATTRIBUTE {attrs}"
         )
         creation_query = creation_query.format(
             username=self._quoter.quote_identifier(user.username),
             hostname=self._quoter.quote_identifier(user.hostname),
-            auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
-            auth_value=self._quoter.quote_value(auth_value),
+            auth_plugin=self._quoter.quote_identifier(auth.plugin),
+            auth_string=self._quoter.quote_value(auth.string),
             attrs=self._quoter.quote_value(user.serialize_attrs()),
         )
 
@@ -166,10 +166,10 @@ class InstanceClient:
             logger.error("Failed to delete instance users")
             raise
 
-    def update_instance_user(self, user: User, password: str = "", attrs: _Attrs = None) -> None:
+    def update_instance_user(self, user: User, auth: _Auth = None, attrs: _Attrs = None) -> None:
         """Updates an instance user with the provided password and / or attributes."""
-        if not password and not attrs:
-            raise ValueError("Either password or attrs must be provided")
+        if not auth and not attrs:
+            raise ValueError("Either auth or attrs must be provided")
 
         query = "ALTER USER {username}@{hostname}"
         query = query.format(
@@ -177,10 +177,10 @@ class InstanceClient:
             hostname=self._quoter.quote_identifier(user.hostname),
         )
 
-        if password:
-            query += " IDENTIFIED WITH {auth_plugin} BY {auth_value}".format(
-                auth_plugin=self._quoter.quote_identifier(user.auth_plugin),
-                auth_value=self._quoter.quote_value(password),
+        if auth:
+            query += " IDENTIFIED WITH {auth_plugin} BY {auth_string}".format(
+                auth_plugin=self._quoter.quote_identifier(auth.plugin),
+                auth_string=self._quoter.quote_value(auth.string),
             )
         if attrs:
             query += " ATTRIBUTE {attrs}".format(
@@ -550,7 +550,7 @@ class InstanceClient:
             filters = [attr_filter.format(string=self._quoter.quote_value(s)) for s in strings]
 
         query = (
-            "SELECT user, host, plugin, attribute AS attribute "
+            "SELECT user, host, attribute AS attribute "
             "FROM mysql.user "
             "JOIN information_schema.user_attributes USING (user, host) "
             "WHERE account_locked = 'N' AND user LIKE {name_pattern} AND {attr_filters}"
@@ -566,10 +566,7 @@ class InstanceClient:
             logger.error(f"Failed to search instance users with {name_pattern=}")
             raise
         else:
-            return [
-                User.from_row(row["user"], row["host"], row["plugin"], row["attribute"])
-                for row in rows
-            ]
+            return [User.from_row(row["user"], row["host"], row["attribute"]) for row in rows]
 
     def start_instance_replication(self) -> None:
         """Starts instance group replication."""

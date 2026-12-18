@@ -27,7 +27,6 @@ class User:
 
     username: str
     hostname: str = "%"
-    auth_plugin: str = "caching_sha2_password"
     attributes: dict | None = None
 
     @classmethod
@@ -35,7 +34,6 @@ class User:
         cls,
         username: str,
         hostname: str,
-        auth_plugin: str,
         attributes: str | None,
     ):
         """Create a user account from a MySQL row."""
@@ -45,7 +43,6 @@ class User:
         return User(
             username=username,
             hostname=hostname,
-            auth_plugin=auth_plugin,
             attributes=json.loads(attributes),
         )
 
